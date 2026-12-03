@@ -29,11 +29,13 @@
 
 - `src/lib/env.ts` — خواندن `MONGODB_URI`. در development به `mongodb://127.0.0.1:27017/trader` برمی‌گردد؛ در production الزامی است.
 - `src/lib/db/connect.ts` — `connectDB()`: اتصال Mongoose با Cache روی `globalThis` (امن برای HMR)، `bufferCommands: false`، اشتراک یک Promise بین فراخوانی‌های هم‌زمان، و ریست Cache هنگام خطا. فقط سمت سرور (`server-only`).
-- `src/lib/db/status.ts` — `getDbStatus()`: اتصال + ping، هرگز throw نمی‌کند.
+- `src/lib/db/status.ts` — `getDbStatus()`: اتصال + ping؛ هرگز throw نمی‌کند و فقط `{ ok: boolean }` برمی‌گرداند (جزئیات خطا فقط در Log سرور).
+- `src/lib/log.ts` — `describeError()`/`redactSecrets()`: خطا را بدون URL/اعتبارنامه و بدون stack برای Log آماده می‌کند.
 - `src/models/` — مدل‌ها با الگوی `models.X ?? model(...)`؛ `Note` فقط نمونه است.
-- `src/app/api/health/route.ts` — Health check (200 یا 503).
+- `src/app/api/health/route.ts` — Health check عمومی: فقط `{status:"ok"}` (200) یا `{status:"degraded"}` (503)؛ بدون Host، نام DB یا پیام خطا.
 - `src/app/page.tsx` — صفحه اصلی؛ `Hero` (Framer Motion، Client Component) + `DbStatusCard` داخل `Suspense`.
-- `tests/` — تست‌های Vitest روی MongoDB واقعی لوکال (دیتابیس `trader_test`، بعد از تست drop می‌شود).
+- `tests/` — تست‌های Vitest روی MongoDB واقعی لوکال. فقط با `MONGODB_URI_TEST` صریح اجرا می‌شوند (بدون Fallback)؛ `tests/helpers/test-db-guard.ts` فقط `mongodb://` با Host `127.0.0.1`/`localhost` و دیتابیس دقیقاً `trader_test` را می‌پذیرد، قبل از اتصال (`global-setup.ts` و `setup.ts`) و قبل از پاک‌سازی اجرا می‌شود و Bypass ندارد. پاک‌سازی با `deleteMany` روی Collectionهای همان DB است (نه `dropDatabase`).
+- `.github/workflows/ci.yml` — CI فقط-Verification: `npm ci` → lint → typecheck → test (سرویس `mongo:8`) → build؛ Actionها با SHA کامل Pin شده‌اند.
 
 ### نکات مهم Next.js 16
 
@@ -48,15 +50,17 @@
 1. MongoDB: `docker compose up -d` (یا `mongod` نصب‌شده روی `127.0.0.1:27017`).
 2. `cp .env.example .env.local`
 3. `npm install && npm run dev`
-4. بررسی: `http://localhost:3000/api/health`
+4. تست‌ها: `export MONGODB_URI_TEST=mongodb://127.0.0.1:27017/trader_test` سپس `npm test` / `npm run verify`
+5. بررسی: `http://localhost:3000/api/health`
 
 ## وضعیت فعلی
 
 - [x] اسکلت خام پروژه با Next.js 16 + Tailwind 4 + Framer Motion + Mongoose 9
 - [x] `connectDB` با الگوی Global Cache
 - [x] Health route و صفحه اصلی با نمایش وضعیت DB
-- [x] ۹ تست (env، اتصال، مدل، health) روی MongoDB 8.3 واقعی — همه پاس
-- [x] Lint، Typecheck، Test، Build بدون error و warning
+- [x] Phase 0 (ممیزی) تأیید شد
+- [x] Phase 1 (پایدارسازی) روی branch `phase-1/repository-stabilization` پیاده‌سازی شد — **در انتظار بازبینی مالک؛ Push/PR انجام نشده**
+- [x] Guard ایمنی دیتابیس تست، Health امن، تست‌های مسیر شکست، CI (جزئیات و نتایج اجرا در گزارش Phase 1)
 
 ## تصمیمات
 
@@ -64,8 +68,12 @@
 - ۲۰۲۶-۱۲-۰۱: تست‌ها به‌جای Mock روی MongoDB واقعی لوکال اجرا می‌شوند (فقط `next/server` در تست health Mock است).
 - ۲۰۲۶-۱۲-۰۱: Vitest config با پسوند `.mts` تا هشدار ESM/CJS نداشته باشد.
 
+- ۲۰۲۶-۱۲-۰۳ (Phase 1): تست‌ها فقط با `MONGODB_URI_TEST` اجرا می‌شوند؛ Host و نام DB با Allowlist دقیق؛ `dropDatabase` حذف شد؛ Bypass ممنوع.
+- ۲۰۲۶-۱۲-۰۳ (Phase 1): پاسخ عمومی Health فقط وضعیت کلی است؛ Host/نام DB از UI هم حذف شد.
+- ۲۰۲۶-۱۲-۰۳ (Phase 1): برای این Phase کار روی branch جداگانه و بدون Push/PR بدون تأیید صریح مالک است (جایگزین موقت قانون Push مستقیم روی `main`). Token هرگز در Prompt، کد یا Config نباید قرار بگیرد.
+
 ## TODO
 
 - [ ] تعریف دامنه واقعی پروژه (مدل‌ها و Featureها) و حذف مدل نمونه `Note`
-- [ ] افزودن CI (GitHub Actions) با سرویس MongoDB برای اجرای `npm run verify`
+- [ ] تأیید اجرای واقعی CI روی GitHub پس از Push (فقط روی لوکال بررسی شده)
 - [ ] تعیین سیاست Authentication در صورت نیاز

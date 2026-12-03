@@ -7,5 +7,5 @@ export async function GET() {
 
   const db = await getDbStatus();
 
-  return Response.json({ status: db.ok ? "ok" : "degraded", db }, { status: db.ok ? 200 : 503 });
+  return Response.json({ status: db.ok ? "ok" : "degraded" }, { status: db.ok ? 200 : 503 });
 }

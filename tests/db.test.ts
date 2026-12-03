@@ -5,13 +5,17 @@ import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { getDbStatus } from "@/lib/db/status";
 import { Note } from "@/models/Note";
 
+import { assertConnectedToTestDatabase, clearTestCollections } from "./helpers/test-db-guard";
+
 describe("connectDB (local MongoDB)", () => {
   beforeAll(async () => {
     await connectDB();
+    // Fail closed before any write if the live connection is not the test database.
+    assertConnectedToTestDatabase(mongoose.connection);
   });
 
   afterAll(async () => {
-    await mongoose.connection.dropDatabase();
+    await clearTestCollections(mongoose.connection);
     await disconnectDB();
   });
 
@@ -34,8 +38,7 @@ describe("connectDB (local MongoDB)", () => {
   it("reports a healthy status", async () => {
     const status = await getDbStatus();
 
-    expect(status.ok).toBe(true);
-    if (status.ok) expect(status.name).toBe("trader_test");
+    expect(status).toEqual({ ok: true });
   });
 
   it("creates and reads a document through a model", async () => {
