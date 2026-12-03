@@ -30,11 +30,11 @@
 - `src/lib/env.ts` — خواندن `MONGODB_URI`. در development به `mongodb://127.0.0.1:27017/trader` برمی‌گردد؛ در production الزامی است.
 - `src/lib/db/connect.ts` — `connectDB()`: اتصال Mongoose با Cache روی `globalThis` (امن برای HMR)، `bufferCommands: false`، اشتراک یک Promise بین فراخوانی‌های هم‌زمان، و ریست Cache هنگام خطا. فقط سمت سرور (`server-only`).
 - `src/lib/db/status.ts` — `getDbStatus()`: اتصال + ping؛ هرگز throw نمی‌کند و فقط `{ ok: boolean }` برمی‌گرداند (جزئیات خطا فقط در Log سرور).
-- `src/lib/log.ts` — `describeError()`/`redactSecrets()`: خطا را بدون URL/اعتبارنامه و بدون stack برای Log آماده می‌کند.
+- `src/lib/log.ts` — `describeError()`/`redactSecrets()`: خطا را بدون URL/اعتبارنامه (حتی رمز دارای فاصله/نقل‌قول/`@` و `user:pass@host` بدون Scheme) و بدون stack برای Log آماده می‌کند.
 - `src/models/` — مدل‌ها با الگوی `models.X ?? model(...)`؛ `Note` فقط نمونه است.
 - `src/app/api/health/route.ts` — Health check عمومی: فقط `{status:"ok"}` (200) یا `{status:"degraded"}` (503)؛ بدون Host، نام DB یا پیام خطا.
 - `src/app/page.tsx` — صفحه اصلی؛ `Hero` (Framer Motion، Client Component) + `DbStatusCard` داخل `Suspense`.
-- `tests/` — تست‌های Vitest روی MongoDB واقعی لوکال. فقط با `MONGODB_URI_TEST` صریح اجرا می‌شوند (بدون Fallback)؛ `tests/helpers/test-db-guard.ts` فقط `mongodb://` با Host `127.0.0.1`/`localhost` و دیتابیس دقیقاً `trader_test` را می‌پذیرد، قبل از اتصال (`global-setup.ts` و `setup.ts`) و قبل از پاک‌سازی اجرا می‌شود و Bypass ندارد. پاک‌سازی با `deleteMany` روی Collectionهای همان DB است (نه `dropDatabase`).
+- `tests/` — تست‌های Vitest روی MongoDB واقعی لوکال. فقط با `MONGODB_URI_TEST` صریح اجرا می‌شوند (بدون Fallback)؛ `tests/helpers/test-db-guard.ts` فقط `mongodb://` با Host `127.0.0.1`/`localhost` ، Port ۲۷۰۱۷ (یا حذف Port) و دیتابیس دقیقاً `trader_test` را می‌پذیرد، قبل از اتصال (`global-setup.ts` و `setup.ts`) و قبل از پاک‌سازی اجرا می‌شود و Bypass ندارد. پاک‌سازی (`clearTestCollections`) ابتدا اتصال زنده (نام DB، Host، Port و `db.databaseName`) را دوباره بررسی می‌کند و سپس با `listCollections` همه‌ی Collectionهای غیر-سیستمی موجود در `trader_test` (حتی ثبت‌نشده در Mongoose) را با `deleteMany({})` خالی می‌کند؛ هرگز Drop نمی‌کند و `system.*`/Viewها را نمی‌خواند.
 - `.github/workflows/ci.yml` — CI فقط-Verification: `npm ci` → lint → typecheck → test (سرویس `mongo:8`) → build؛ Actionها با SHA کامل Pin شده‌اند.
 
 ### نکات مهم Next.js 16
@@ -71,6 +71,7 @@
 - ۲۰۲۶-۱۲-۰۳ (Phase 1): تست‌ها فقط با `MONGODB_URI_TEST` اجرا می‌شوند؛ Host و نام DB با Allowlist دقیق؛ `dropDatabase` حذف شد؛ Bypass ممنوع.
 - ۲۰۲۶-۱۲-۰۳ (Phase 1): پاسخ عمومی Health فقط وضعیت کلی است؛ Host/نام DB از UI هم حذف شد.
 - ۲۰۲۶-۱۲-۰۳ (Phase 1): برای این Phase کار روی branch جداگانه و بدون Push/PR بدون تأیید صریح مالک است (جایگزین موقت قانون Push مستقیم روی `main`). Token هرگز در Prompt، کد یا Config نباید قرار بگیرد.
+- ۲۰۲۶-۱۲-۰۳ (Phase 1 Final Hardening): Port تست فقط ۲۷۰۱۷؛ پاک‌سازی همه‌ی Collectionهای غیر-سیستمی موجود (نه فقط ثبت‌شده‌ها)؛ Redaction لاگ برای رمزهای دارای فاصله/نقل‌قول تقویت شد. `directConnection=true` (F4) و موارد F5–F8 عمداً انجام نشد.
 
 ## TODO
 
