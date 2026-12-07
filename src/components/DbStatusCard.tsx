@@ -22,12 +22,9 @@ export async function DbStatusCard() {
           className={`h-2.5 w-2.5 rounded-full ${status.ok ? "bg-emerald-400" : "bg-red-400"}`}
         />
         <span className="font-medium text-zinc-100">
-          MongoDB {status.ok ? "connected" : "unavailable"}
+          Database {status.ok ? "connected" : "unavailable"}
         </span>
       </div>
-      <p className="mt-2 font-mono text-xs text-zinc-400">
-        {status.ok ? `${status.host} / ${status.name} · ${status.latencyMs} ms` : status.error}
-      </p>
     </div>
   );
 }
